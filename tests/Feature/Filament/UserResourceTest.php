@@ -285,4 +285,32 @@ class UserResourceTest extends TestCase
         // Password should not have changed
         $this->assertEquals($originalPasswordHash, $user->fresh()->password);
     }
+
+    public function test_admin_can_disable_two_factor_authentication(): void
+    {
+        $this->actingAs($this->admin);
+
+        $user = User::factory()->create([
+            'status' => User::STATUS_UNLOCKED,
+            'two_factor_secret' => encrypt('secret'),
+            'two_factor_recovery_codes' => encrypt(json_encode(['code'])),
+        ]);
+
+        Livewire::test(ListUsers::class)
+            ->callTableAction('disableTwoFactor', $user);
+
+        $user->refresh();
+        $this->assertNull($user->two_factor_secret);
+        $this->assertNull($user->two_factor_recovery_codes);
+    }
+
+    public function test_disable_two_factor_action_hidden_without_two_factor(): void
+    {
+        $this->actingAs($this->admin);
+
+        $user = User::factory()->create(['status' => User::STATUS_UNLOCKED]);
+
+        Livewire::test(ListUsers::class)
+            ->assertTableActionHidden('disableTwoFactor', $user);
+    }
 }
