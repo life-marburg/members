@@ -249,6 +249,11 @@ class SheetControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'application/pdf');
+        $response->assertHeader(
+            'Content-Disposition',
+            'attachment; filename="DownloadSong '.$instrument->title.' '.$sheet->display_title.'.pdf"',
+        );
+        $this->assertSame('fake pdf content', $response->streamedContent());
     }
 
     public function test_only_download_route_extends_execution_time(): void

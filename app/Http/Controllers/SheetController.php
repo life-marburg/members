@@ -9,6 +9,7 @@ use App\Models\SongSet;
 use App\Rights;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SheetController extends Controller
 {
@@ -69,12 +70,11 @@ class SheetController extends Controller
         ]);
     }
 
-    public function download(Sheet $sheet)
+    public function download(Sheet $sheet): StreamedResponse
     {
-        $file = Storage::disk('sheets')->get($sheet->file_path);
         $name = $sheet->song->title.' '.$sheet->instrument->title.' '.$sheet->display_title.'.pdf';
 
-        return response($file, 200, [
+        return Storage::disk('sheets')->download($sheet->file_path, $name, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$name.'"',
         ]);
