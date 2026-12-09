@@ -21,6 +21,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 
 class UsersTable
 {
@@ -83,6 +84,15 @@ class UsersTable
                     ]);
                 })
                 ->successNotificationTitle(__('Password updated')),
+            Action::make('disableTwoFactor')
+                ->label(__('Disable Two Factor Authentication'))
+                ->icon('heroicon-o-shield-exclamation')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->modalDescription(fn (User $record): string => __('Disable two factor authentication for :name? They will be able to log in with their password only.', ['name' => $record->name]))
+                ->visible(fn (User $record): bool => $record->two_factor_secret !== null)
+                ->action(fn (User $record) => app(DisableTwoFactorAuthentication::class)($record))
+                ->successNotificationTitle(__('Two factor authentication disabled')),
         ];
     }
 
