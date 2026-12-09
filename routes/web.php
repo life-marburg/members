@@ -6,6 +6,7 @@ use App\Http\Controllers\PersonalDataController;
 use App\Http\Controllers\SheetBackupController;
 use App\Http\Controllers\SheetController;
 use App\Http\Middleware\CheckIfActive;
+use App\Http\Middleware\ExtendExecutionTime;
 use App\Http\Middleware\MustHaveInstrument;
 use App\Http\Middleware\MustHavePersonalData;
 use App\Livewire\FileBrowser;
@@ -37,12 +38,14 @@ Route::group([
         ->group(function () {
             Route::get('', [SheetController::class, 'index'])->name('index');
             Route::get('/{song}', [SheetController::class, 'show'])->name('show');
-            Route::get('/download/{sheet}', [SheetController::class, 'download'])->name('download');
+            Route::get('/download/{sheet}', [SheetController::class, 'download'])
+                ->middleware(ExtendExecutionTime::class)
+                ->name('download');
         });
     Route::get('/files', FileBrowser::class)->name('files.index');
 });
 
-Route::middleware(['signed', 'auth:sanctum'])
+Route::middleware(['signed', 'auth:sanctum', ExtendExecutionTime::class])
     ->get('/sheet-backups/{backup}/download', [SheetBackupController::class, 'download'])
     ->name('sheet-backups.download');
 
