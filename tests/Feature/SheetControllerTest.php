@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\ExtendExecutionTime;
 use App\Models\InstrumentGroup;
 use App\Models\Sheet;
 use App\Models\Song;
@@ -9,6 +10,7 @@ use App\Models\SongSet;
 use App\Models\User;
 use App\Rights;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -247,6 +249,15 @@ class SheetControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_only_download_route_extends_execution_time(): void
+    {
+        $routes = Route::getRoutes();
+
+        $this->assertContains(ExtendExecutionTime::class, $routes->getByName('sheets.download')->gatherMiddleware());
+        $this->assertNotContains(ExtendExecutionTime::class, $routes->getByName('sheets.index')->gatherMiddleware());
+        $this->assertNotContains(ExtendExecutionTime::class, $routes->getByName('sheets.show')->gatherMiddleware());
     }
 
     public function test_index_passes_songs_with_set_memberships(): void

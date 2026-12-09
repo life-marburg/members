@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\ExtendExecutionTime;
 use App\Models\SheetBackup;
 use App\Models\User;
 use App\Rights;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -53,6 +55,13 @@ class SheetBackupDownloadTest extends TestCase
         $response->assertHeader('content-disposition');
         $this->assertStringContainsString('attachment', $response->headers->get('content-disposition'));
         $this->assertSame('fake zip content', $response->streamedContent());
+    }
+
+    public function test_download_route_extends_execution_time(): void
+    {
+        $middleware = Route::getRoutes()->getByName('sheet-backups.download')->gatherMiddleware();
+
+        $this->assertContains(ExtendExecutionTime::class, $middleware);
     }
 
     public function test_non_admin_with_valid_signed_url_gets_403(): void
