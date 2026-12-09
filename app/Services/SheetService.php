@@ -34,11 +34,6 @@ class SheetService
         return Cache::rememberForever(self::CACHE_KEY, fn () => $this->getSheetStructureFromWebdav());
     }
 
-    public function refreshSheetsCache()
-    {
-        Cache::put(self::CACHE_KEY, $this->getSheetStructureFromWebdav());
-    }
-
     public function getSheetsForInstrument(?Instrument $instrument): ?Collection
     {
         if ($instrument === null) {
