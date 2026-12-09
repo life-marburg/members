@@ -11,6 +11,48 @@
     frontend.exec = "pnpm dev";
   };
 
+  # Snapshot prep for the Zweigwerk factory; runs once per snapshot build.
+  tasks."factory:setup".exec = ''
+    set -euo pipefail
+    cd "$DEVENV_ROOT"
+
+    docker compose build
+    docker compose pull --ignore-buildable
+    docker builder prune -f
+
+    composer install --no-interaction
+    pnpm install --frozen-lockfile
+    pnpm build
+
+    if [ ! -f .env ]; then
+      cp .env.example .env
+      php artisan key:generate --ansi
+    fi
+
+    # Previews need one address: built assets served by the app, and APP_URL set per workspace.
+    if [ ! -f devenv.local.nix ]; then
+      cat > devenv.local.nix <<'EOF'
+    { lib, ... }: {
+      processes.frontend.exec = lib.mkForce "pnpm build --watch";
+      processes.containers.exec = lib.mkForce "APP_URL=$(zweig-preview-url 8000) docker compose up";
+    }
+    EOF
+    fi
+    if [ ! -f docker-compose.override.yml ]; then
+      cat > docker-compose.override.yml <<'EOF'
+    services:
+      web:
+        environment:
+          - APP_URL
+    EOF
+    fi
+
+    docker compose up -d db
+    trap 'docker compose down' EXIT
+    until docker compose exec -T db mariadb -h127.0.0.1 -ulife -plife -e 'select 1' life >/dev/null 2>&1; do sleep 1; done
+    docker compose run --rm --no-deps -T web php artisan migrate --force
+  '';
+
   dotenv.disableHint = true;
 
   packages = with pkgs; [
