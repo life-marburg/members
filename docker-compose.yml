@@ -5,7 +5,8 @@ services:
             context: .
             dockerfile: Dockerfile.dev
         depends_on:
-            - db
+            db:
+                condition: service_healthy
         environment:
             - UID=1000
         ports:
@@ -24,6 +25,13 @@ services:
             - MYSQL_USER=life
             - MYSQL_PASSWORD=life
             - MYSQL_ROOT_PASSWORD=life
+            - MARIADB_AUTO_UPGRADE=1
+        healthcheck:
+            test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+            start_period: 30s
+            interval: 10s
+            timeout: 5s
+            retries: 3
 
     redis:
         image: redis
