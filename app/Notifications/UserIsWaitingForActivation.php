@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,7 +42,7 @@ class UserIsWaitingForActivation extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject(__(':user is waiting for activation', ['user' => $this->user->name]))
             ->line(__(':user just registered and is now waiting for activation in the admin panel.', ['user' => $this->user->name]))
-            ->action(__('Activate'), route('members.edit', ['member' => $this->user]));
+            ->action(__('Activate'), UserResource::getUrl('edit', ['record' => $this->user], panel: 'admin'));
     }
 
     /**
